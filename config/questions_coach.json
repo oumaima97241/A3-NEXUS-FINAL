@@ -1,0 +1,90 @@
+{
+  "regles": [
+    "Une question à la fois.",
+    "Attendre la réponse de l'équipe.",
+    "Ne jamais donner la réponse.",
+    "Reformuler ou donner un exemple si l'équipe bloque.",
+    "Noter chaque échange dans le journal."
+  ],
+  "etapes": {
+    "etape_1": {
+      "titre": "1. Clarification du problème et confinement",
+      "questions": [
+        "Le problème est-il décrit avec des faits (quoi, où, quand, combien) et non avec une opinion ?",
+        "Quel écart exact y a-t-il entre la situation actuelle et la situation attendue ?",
+        "Depuis quand le problème existe-t-il ? Était-ce différent avant ?",
+        "Qui en souffre : client, ligne suivante, opérateur ?",
+        "Le confinement protège-t-il vraiment le client ? Comment le vérifie-t-on ?",
+        "Ce problème mérite-t-il un A3 ? Quel est son impact par rapport aux autres ?"
+      ]
+    },
+    "etape_2": {
+      "titre": "2. Analyse de la situation actuelle",
+      "questions": [
+        "Quelles données avez-vous, sur quelle période, et sont-elles fiables ?",
+        "Avez-vous constaté le défaut sur le terrain, ou seulement lu les rapports ?",
+        "Comment avez-vous regroupé les causes ? Un autre regroupement changerait-il le classement ?",
+        "Que contient la catégorie « autres », et pèse-t-elle trop ?",
+        "Les chiffres se recoupent-ils d'une source à l'autre ?",
+        "Le défaut dépend-il d'un produit, d'une équipe, d'un poste, d'un moment ?"
+      ]
+    },
+    "etape_3": {
+      "titre": "3. Fixation de l'objectif",
+      "questions": [
+        "Pourquoi cet objectif et pas un autre ? Sur quoi repose la cible ?",
+        "Est-il mesurable, daté et atteignable avec les causes identifiées ?",
+        "Que se passe-t-il si on l'atteint ? Qu'est-ce qui change pour le client ?",
+        "L'objectif final et la cible sont-ils cohérents entre eux ?"
+      ]
+    },
+    "etape_4": {
+      "titre": "4. Analyse des causes racines",
+      "questions": [
+        "Cette cause est-elle prouvée par une donnée ou seulement supposée ?",
+        "Si on supprime cette cause, le défaut disparaît-il ? Comment le vérifier ?",
+        "Avez-vous demandé « pourquoi » assez de fois pour arriver à une cause qu'on peut traiter ?",
+        "Quelle cause importante du Pareto n'a aucune ligne dans l'analyse ?",
+        "Avez-vous regardé les cinq M (machine, matière, milieu, méthode, main-d'œuvre) ou seulement celui que vous connaissez ?",
+        "Cette cause explique-t-elle le défaut partout, ou seulement dans certains cas ?"
+      ]
+    },
+    "etape_5": {
+      "titre": "5. Développement et planification des contremesures",
+      "questions": [
+        "Cette action traite-t-elle la cause ou seulement le symptôme ?",
+        "Avez-vous d'autres options ? Pourquoi celle-ci ?",
+        "Comment saurez-vous que l'action a fonctionné ?",
+        "Que se passe-t-il si elle échoue ou crée un nouveau problème ?",
+        "Qui la porte, avec quel délai, quel budget, quel soutien ?",
+        "Chaque cause importante a-t-elle au moins une contremesure ?"
+      ]
+    },
+    "etape_6": {
+      "titre": "6. Vérification des résultats",
+      "questions": [
+        "Un seul bon résultat suffit-il pour conclure ? Sur combien de semaines ?",
+        "L'amélioration vient-elle bien de vos actions ou d'un autre changement ?",
+        "Que disent les semaines hors cible ?",
+        "Le bénéfice annoncé est-il calculé avec des hypothèses vérifiables ?",
+        "Y a-t-il un effet négatif ailleurs (autre ligne, autre poste) ?"
+      ]
+    },
+    "etape_7": {
+      "titre": "7. Standardisation et partage",
+      "questions": [
+        "Quelqu'un d'autre peut-il appliquer cette instruction sans vous ?",
+        "Comment éviter que la pratique ne se perde dans six mois ?",
+        "Où d'autre le même problème peut-il exister ?",
+        "Qui doit être formé, et qui doit être informé ?",
+        "Quelle leçon retient-on pour le prochain A3 ?"
+      ]
+    }
+  },
+  "transversales": [
+    "Qu'est-ce qui vous fait le plus douter dans ce que vous venez d'écrire ?",
+    "Quelle preuve vous ferait changer d'avis ?",
+    "Si votre responsable demandait « comment le savez-vous ? », que répondriez-vous ?",
+    "Quelle hypothèse n'avez-vous pas encore vérifiée ?"
+  ]
+}
