@@ -7,9 +7,8 @@ from core.lecture_universelle import charger_fichier
 from core.analyse_flexible import detecter, analyser, options_tables
 from core.a3 import SECTIONS,CLES,TITRES,est_remplie
 from core.fiche_classique import construire_sections,deviner_section
-from core.coach import question_suivante_banque,question_suivante_ia,generer_fiche_C_auto
-from core.llm import OPENAI
-from core.terrain import context as terrain_context, adaptive_question
+from core.atelier import atelier, fiche
+from core.expertise import diagnostic
 from causal import classic_diagrams, coach_diagrams
 from investigation import proposals, empty_actions, budget, describe, cost_text, FIELDS
 st.set_page_config(page_title='A3 NEXUS • Human × AI',page_icon=':material/insights:',layout='wide')
@@ -25,8 +24,12 @@ st.markdown("""<style>
 </style>""",unsafe_allow_html=True)
 st.markdown("""<div class="hero"><svg viewBox="0 0 520 260" fill="none" aria-hidden="true"><defs><linearGradient id="flow" x1="0" x2="1"><stop stop-color="#73a4ff"/><stop offset="1" stop-color="#6cf5d5"/></linearGradient></defs><g stroke="url(#flow)" stroke-width="2" opacity=".55"><path d="M-20 230 C90 230 105 60 222 60 S340 220 550 30"/><path d="M-20 248 C90 248 125 81 222 81 S340 240 550 51"/><path d="M-20 266 C90 266 145 102 222 102 S340 260 550 72"/></g><g fill="#102c60" stroke="#85e9e5" stroke-width="1.5"><rect x="105" y="150" width="82" height="46" rx="12"/><rect x="220" y="38" width="82" height="46" rx="12"/><rect x="355" y="126" width="106" height="46" rx="12"/></g><g fill="#effbff" font-family="sans-serif" font-size="12" font-weight="600" text-anchor="middle"><text x="146" y="178">Observer</text><text x="261" y="66">Analyser</text><text x="408" y="154">Améliorer</text></g><g fill="#8df3df"><circle cx="105" cy="173" r="4"/><circle cx="302" cy="61" r="4"/><circle cx="461" cy="149" r="4"/></g></svg><div class="copy"><div class="eyebrow">INDUSTRIAL INTELLIGENCE · HUMAN × AI</div><h1>A3 NEXUS <span style="color:#8df3df">Flow.</span></h1><p>Trois intelligences, une démarche de progrès.<br>Des faits aux décisions, des décisions aux preuves.</p><span class="tagline">LEAN LAB / PDCA</span></div></div>""",unsafe_allow_html=True)
 icons={'A':'<circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/>','B':'<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/><circle cx="12" cy="12" r="2"/>','C':'<path d="M3 4h14v11H8l-5 4zM19 9h2v13l-4-4h-6"/>'}
-for col,(letter,title,desc,color,tint) in zip(st.columns(3),[('A','Expert humain','Fiche historique importée, sans génération.','#315ee9','#e8efff'),('B','IA classique','Analyse statistique, ML et propositions techniques.','#007e83','#dff5ef'),('C','IA coach','Dialogue guidé et synthèse des réponses humaines.','#b34e35','#ffede5')]):
+for col,(letter,title,desc,color,tint) in zip(st.columns(3),[('A','Expert humain','Fiche historique importée, sans génération.','#315ee9','#e8efff'),('B','IA classique','Analyse statistique, ML et propositions techniques.','#007e83','#dff5ef'),('C','IA coach','Enquête terrain indépendante, contrôles et preuves.','#b34e35','#ffede5')]):
  col.markdown(f'<div class="method" style="--accent:{color};--tint:{tint};border-top:4px solid {color}"><span class="symbol"><svg viewBox="0 0 24 24">{icons[letter]}</svg></span><small style="color:{color}">MÉTHODE {letter}</small><br><b>{title}</b><p>{desc}</p></div>',unsafe_allow_html=True)
+parcours=st.radio('Espace de travail',['Coach terrain · sans fiche','Comparer A · B · C'],horizontal=True,key='route_v4')
+if parcours.startswith('Coach'):
+ atelier()
+ st.stop()
 from core.import_ui import ouvrir, choisir
 try:
  filename,key,raw,display,import_meta=ouvrir()
@@ -62,7 +65,7 @@ with pages[0]:
    st.dataframe(pd.DataFrame(best['rows']).head(30),hide_index=True)
    if tables and len(tables)>1: st.dataframe(pd.DataFrame(tables[1]['rows']).head(30),hide_index=True)
  else:
-  st.info('La fiche humaine reste consultable. Ajoutez des données chiffrées en haut de la page pour activer B et C.')
+  st.info('La fiche humaine reste consultable. Ajoutez des données chiffrées en haut de la page pour activer B.')
  if selected not in ('maintenance','indetermine'):
   domain['initial']=st.number_input('Situation initiale commune (%) si connue',min_value=0.,max_value=100.,value=domain.get('initial'),format='%.4f',key='case_initial_'+selected)
  if domain['objectif'] is None:
@@ -115,7 +118,7 @@ with pages[0]:
   candidates=[]
  if confirm and st.button('Lancer l’analyse comparative',type='primary',key='case_launch',disabled=bool(ss.case_B) or not import_meta['tabulaire'] or not candidates):
   t=time.perf_counter()
-  try: ss.case_M,ss.case_D,ss.case_B,ss.case_warnings,ss.case_meta=analyser(raw,domain,subject,target,source=source,tables=tables); ss.case_elapsed=time.perf_counter()-t; ss.lab_stage=1; ss.lab_B=proposals(ss.case_D); ss.lab_C=empty_actions(); ss.lab_valid=[]; ss.lab_coach_done=[]; st.success('A importé et B calculé. C attend les réponses du participant.')
+  try: ss.case_M,ss.case_D,ss.case_B,ss.case_warnings,ss.case_meta=analyser(raw,domain,subject,target,source=source,tables=tables); ss.case_elapsed=time.perf_counter()-t; ss.lab_stage=1; ss.lab_B=proposals(ss.case_D); ss.lab_C=empty_actions(); ss.lab_valid=[]; ss.lab_coach_done=[]; st.success('A importé et B calculé. Associez une enquête indépendante dans IA coach.')
   except Exception as e:
    ss.case_B={}
    st.error('Calcul interrompu. '+str(e))
@@ -147,99 +150,25 @@ with pages[2]:
    with st.container(border=True): st.markdown('**'+title+'**'); st.markdown(ss.case_B[k])
   st.info('B reste un brouillon jusqu’à la revue des sept phases dans Investigation & coûts.')
 with pages[3]:
- st.header('C / Coaching collaboratif'); st.caption('Le coach questionne ; le participant produit les réponses. Aucun résultat fictif ne remplit la fiche.')
- mode=st.radio('Moteur de dialogue',['Coach technique adaptatif (local, sans API)','Coach technique génératif via OpenAI','Questionnaire Lean standard'],horizontal=True,key='case_mode')
- config=None
- if mode.startswith('Coach technique génératif'):
-  api=st.text_input('Clé API (session uniquement)',type='password'); model=st.text_input('Identifiant du modèle API',value='gpt-4o-mini'); consent=st.checkbox('J’autorise l’envoi au service API du contexte technique (indicateurs, libellés Pareto, références de cellules et dialogue). Ne pas activer pour des données confidentielles sans autorisation.')
-  if api and consent: config={'fournisseur':OPENAI,'modele':model,'api_key':api,'timeout':45}
-  else: st.info('Sans clé et consentement, le coaching technique local reste actif.')
- coach_signature=(mode, config['modele'] if config else None, hashlib.sha256(config['api_key'].encode()).hexdigest() if config else None)
- if ss.get('case_coach_mode')!=coach_signature:
-  ss.case_coach_mode=coach_signature
-  for k in list(ss):
-   if k.startswith('case_question_'): del ss[k]
- if not ss.case_B: st.info('Lancez d’abord le dossier commun.')
- else:
-  ctx=terrain_context(subject,ss.case_M,ss.case_D,target,ss.case_warnings,gap,pareto,ss.case_meta.get('type','maintenance'))
-  with st.expander('Contexte technique exploité par le coach',expanded=True):
-   st.caption('Données du périmètre commun uniquement. Les libellés et anomalies ML ne prouvent pas une cause.')
-   st.dataframe(pd.DataFrame(ctx['priorities']),hide_index=True)
-   if ss.case_meta['type']=='maintenance': st.write(f"{ctx['peak']} : {ctx['minutes']:g} min / {ctx['count']} pannes · MTTR {ctx['mttr']:.2f} min · cible {target:g} min")
-   else: st.write(f"Pareto étudié : {ss.case_meta['pareto']} · Indicateur {ss.case_meta['indicateur']} · cible ingénieur {target:g} %")
- def build_coach_sheet():
-  return {k:'\n'.join('• '+e['reponse'].strip() for e in ss.case_log if e['etape']==k) or 'Non traité pendant le coaching' for k in CLES} | {'financier': '\n'.join('• '+e['reponse'].strip() for e in ss.case_log if e['etape']=='financier' or (e['etape'] in ('etape_5','etape_6') and any(x in e['reponse'].lower() for x in ('€','mad','coût','cout','gain','budget','bénéfice')))) or 'Non traité pendant le coaching'}
- with st.expander('Sauvegarder / restaurer le dialogue C'):
-  st.download_button('Sauvegarder mes réponses (JSON)',json.dumps({'sha256':key,'dialogue':ss.case_log},ensure_ascii=False,indent=2),'A3_dialogue_C.json','application/json',key='chat_backup')
-  backup=st.file_uploader('Restaurer un dossier JSON A3 ou une sauvegarde du dialogue',type=['json'],key='chat_backup_upload')
-  if backup and st.button('Restaurer les réponses',key='chat_restore'):
-   try:
-    obj=json.loads(backup.getvalue()); entries=obj['dialogue']
-    if not ss.case_B: raise ValueError('Lancez d’abord l’analyse du dossier.')
-    if obj.get('sha256')!=key: raise ValueError('Ce fichier ne correspond pas au classeur actuel.')
-    if not isinstance(entries,list) or not all(isinstance(e,dict) and e.get('etape') in CLES and isinstance(e.get('question'),str) and isinstance(e.get('reponse'),str) for e in entries): raise ValueError('Format de dialogue invalide.')
-    ss.case_log=[dict(etape=e['etape'],question=e['question'],reponse=e['reponse'],question_banque=e.get('question_banque',''),type=e.get('type','question')) for e in entries]
-    ss.lab_coach_done=[]; ss.case_C=build_coach_sheet() if entries else {}
-    for k in list(ss):
-     if k.startswith(('case_question_','edit_C_','edit_fish_C_','edit_why_C_','chat_edit_')): del ss[k]
-    st.rerun()
-   except Exception as exc: st.error(f'Restauration impossible : {exc}')
- completed=ss.get('lab_coach_done',[])
- allowed=CLES[:min(max([CLES.index(k)+1 for k in completed]+[0])+1,len(CLES))]
- for e in ss.case_log:
-  if e["etape"] in CLES and e["etape"] not in allowed: allowed=CLES[:CLES.index(e["etape"])+1]
- st.caption(f"Étapes validées : {len(set(completed)&set(CLES[:7]))}/7")
- step=st.selectbox('Étape du coaching',allowed,format_func=lambda k:TITRES[k],key='case_step')
- hist=[e for e in ss.case_log if e['etape']==step]
- for idx,e in [(i,e) for i,e in enumerate(ss.case_log) if e["etape"]==step]:
-  with st.chat_message('assistant'): st.write(e['question'])
-  with st.chat_message('user'):
-   st.write(e['reponse'])
-   with st.expander('Modifier cette réponse'):
-    rev=hashlib.sha256(e['reponse'].encode()).hexdigest()[:12]
-    changed=st.text_area('Réponse corrigée',e['reponse'],key=f'chat_edit_{idx}_{rev}')
-    if st.button('Enregistrer la correction',key=f'chat_save_{idx}'):
-     if not changed.strip(): st.warning('La réponse ne peut pas être vide.')
-     else:
-      ss.case_log[idx]={**e,'reponse':changed.strip()}
-      for k in list(ss):
-       if k.startswith('case_question_'): del ss[k]
-      if ss.case_C: ss.case_C=build_coach_sheet()
-      ss.lab_coach_done=[k for k in completed if k!=step]
-      for k in list(ss):
-       if k.startswith(('edit_C_','edit_fish_C_','edit_why_C_')): del ss[k]
-      st.rerun()
- qkey='case_question_'+step
- if not ss.case_B:
-  q={'type':'etape_couverte','motif':'Analyse requise'}
- elif qkey in ss: q=ss[qkey]
- else:
-  if mode=='Questionnaire Lean standard':
-   q=question_suivante_banque(step,hist) if step!='financier' else ({'type':'question','question_banque':'finance','question':'Quels coûts, bénéfices et justificatifs avez-vous mesurés ?'} if not hist else {'type':'etape_couverte'})
+ valid_domain=selected!='indetermine' and confirm and (selected=='maintenance' or target<=100)
+ session_c=atelier((selected,target) if valid_domain else None)
+ ss.case_C={}; ss.case_log=[]; ss.lab_coach_done=[]
+ if session_c and session_c['dialogue']:
+  framing=session_c['cadre']
+  st.subheader('Associer C à la comparaison')
+  if not valid_domain:
+   st.info('Confirmez le dossier et son objectif avant de comparer les fiches.')
+  elif framing['domaine']!=selected or abs(framing['cible']-target)>1e-8:
+   st.warning('Indicateur ou objectif différent. La fiche C reste disponible séparément.')
+  elif selected!='maintenance' and domain.get('initial') is not None and abs(framing['initial']-domain['initial'])>1e-8:
+   st.warning('Situation initiale différente. Contrôlez la valeur de départ dans Dossier.')
   else:
-   with st.spinner('Préparation de la question technique…'):
-    q=adaptive_question(config,step,ctx,hist,ss.case_log)
-  ss[qkey]=q
- if ss.case_B and q.get('motif'): st.caption(q['motif'])
- if ss.case_B and q['type']!='etape_couverte':
-  with st.chat_message('assistant'): st.write(q['question'])
-  answer=st.chat_input('Votre réponse factuelle (ou données manquantes)',key='chat_answer')
-  if answer:
-   ss.case_log.append(dict(etape=step,question=q['question'],question_banque=q.get('question_banque',''),type=q['type'],reponse=answer)); ss.pop(qkey,None); ss.lab_coach_done=[k for k in completed if k!=step]; ss.case_C=build_coach_sheet() if ss.case_C else {}; st.rerun()
- elif ss.case_B:
-  st.success('Questions terminées. Relisez les réponses et identifiez les preuves manquantes.')
-  if step not in completed and st.button('Valider la synthèse de cette étape',key='lab_coach_validate_'+step):
-   ss.lab_coach_done=completed+[step]; st.rerun()
- if st.button('Construire la fiche C à partir des réponses',type='primary',disabled=not bool(ss.case_log)):
-  ss.case_C=build_coach_sheet()
- if ss.case_C:
-  st.caption('Fiche définitive après validation des sept étapes ; sinon brouillon provisoire.')
-  cf,cw=coach_diagrams(ss.case_log)
-  with st.expander('Analyse causale extraite du dialogue C'):
-   st.write(cf); st.write(cw)
- for k,title in SECTIONS:
-  if ss.case_C:
-   with st.expander(title): st.markdown(ss.case_C[k])
+   link_id=hashlib.sha256(repr((key,config_sig,session_c)).encode()).hexdigest()[:16]
+   if st.checkbox('Je confirme que la situation initiale, la période, les références, le calcul de l’indicateur et le périmètre sont identiques.',key='case_pair_'+link_id):
+    ss.case_C=fiche(session_c)
+    ss.case_log=session_c['dialogue']
+    ss.lab_coach_done=session_c['validees']
+    st.success('La fiche C est associée. Après une modification de l’enquête, reconfirmez le périmètre.')
 with pages[4]:
  st.header('Comparaison / même grille, mêmes exigences'); st.caption('Évaluation humaine explicite : aucune note ni durée humaine n’est inventée. Les propositions et résultats historiques ne sont pas équivalents.')
  versions={'A':A,'B':ss.case_B,'C':ss.case_C}
@@ -350,7 +279,7 @@ import zipfile
 
 st.divider()
 st.header('07 / Atelier de restitution A3')
-st.caption('Fiches A3 paysage, diagrammes et annexes. Les graphiques initiaux sont communs ; les résultats futurs ne sont pas attribués aux méthodes B ou C.')
+st.caption('A3 paysage. La fiche C conserve uniquement les éléments de son enquête et les ajouts de son évaluateur.')
 if ss.case_B:
  st.caption('Exports disponibles en cours de travail ; les preuves et validations restent nécessaires.')
  summaries={'A':human_summary(raw,A),'B':ss.case_B.copy(),'C':ss.case_C.copy()}
@@ -360,7 +289,6 @@ if ss.case_B:
    summaries[v]['etape_4']+='\n'+describe(df)
    summaries[v]['etape_5']+='\n'+'\n'.join(f"{r['ID']} : {r['Action conditionnelle']} (hypothèse {r['Statut']})" for _,r in df.iterrows())
    if not df.empty: summaries[v]['financier']+='\n'+cost_text(df)
-   if v=='C' and not set(CLES[:7])<=set(ss.get('lab_coach_done',[])): summaries[v]['etape_1']='BROUILLON — coaching non intégralement validé.\n'+summaries[v]['etape_1']
    if v=='B' and ss.get('lab_stage',1)<8: summaries[v]['etape_1']='BROUILLON — revue non terminée.\n'+summaries[v]['etape_1']
  if ss.get('cost_A_ok'): summaries['A']['financier']+=f"\nCoût historique saisi et déclaré comparable : {ss.get('cost_A_value',0):.2f} EUR."
 
@@ -395,7 +323,11 @@ if ss.case_B:
      default=auto_whys[i] if i<len(auto_whys) else 'Non établi - à vérifier'
      sig=hashlib.sha256(default.encode()).hexdigest()[:12]
      whys.append(st.text_area(f'Pourquoi {i+1} · réponse / preuve',default,key=f'edit_why_{v}_{i}_{sig}',disabled=v=='A'))
-   try: pdfs[v]=export_pdf(v,subject,edited,ss.case_M,ss.case_D,target,ss.case_warnings,fish,whys,actions=ss.get('lab_'+v) if v!='A' else None,annex=None,meta=ss.case_meta)
+   try:
+    if v=='C':
+     pdfs[v]=export_pdf(v,framing['probleme'],edited,None,None,framing['cible'],[],fish,whys,meta=diagnostic(framing,ss.case_log))
+    else:
+     pdfs[v]=export_pdf(v,subject,edited,ss.case_M,ss.case_D,target,ss.case_warnings,fish,whys,actions=ss.get('lab_'+v) if v!='A' else None,annex=None,meta=ss.case_meta)
    except Exception as exc:
     st.warning(f'Export PDF {v} indisponible. {exc} Le dossier JSON reste accessible.')
     continue
@@ -406,7 +338,7 @@ if ss.case_B:
    for v,data in pdfs.items():z.writestr(f'A3_{v}_NEXUS.pdf',data)
   st.download_button('Télécharger les trois A3 (ZIP)',buf.getvalue(),'A3_NEXUS_3_fiches.zip','application/zip')
 else:
- st.info('Les fiches B et C nécessitent un tableau de mesures. La fiche A peut être exportée seule.')
+ st.info('B nécessite un tableau de mesures. Retrouvez le PDF indépendant dans IA coach.')
  if st.button('Préparer le PDF de la référence humaine'):
   try:
    document=export_pdf('A',subject,A,None,None,target,meta=domain)

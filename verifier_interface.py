@@ -25,11 +25,13 @@ if __name__=='__main__':
         if at.exception or at.error:
             raise RuntimeError([e.value for e in [*at.exception,*at.error]])
     verify()
+    at.radio(key='route_v4').set_value('Comparer A · B · C')
+    verify()
     assert at.selectbox(key='case_inspection').value=='Données importées'
     at.checkbox(key='case_confirm').check()
     verify()
     at.button(key='case_launch').click()
     verify()
     assert at.session_state['case_B']['etape_2']
-    assert at.session_state['case_question_etape_1']['question']
-    print('OK - Lecture, onglets, analyse et premiere question du coach.')
+    assert 'enquete' not in at.session_state
+    print('OK - Lecture, onglets, analyse et independance du coach.')

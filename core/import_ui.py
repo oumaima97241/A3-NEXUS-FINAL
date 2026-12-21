@@ -8,7 +8,7 @@ from core.analyse_flexible import byrow, from_col, manuel
 
 def ouvrir():
     st.subheader('01 · Choisir la fiche historique')
-    st.caption('A3 NEXUS 3.0  •  Excel, OpenDocument, CSV, JSON, Word, PDF, PowerPoint, HTML, texte, image ou ZIP. Limite de 40 Mo par fichier.')
+    st.caption('A3 NEXUS 4.0  •  Excel, OpenDocument, CSV, JSON, Word, PDF, PowerPoint, HTML, texte, image ou ZIP. Limite de 40 Mo par fichier.')
     up=st.file_uploader('Fiche ou tableau de départ',type=[*FORMATS,'zip'],key='principal')
     if not up:
         st.info('Importez un fichier ou essayez un des deux exemples du dossier exemples.')

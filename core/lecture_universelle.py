@@ -240,6 +240,6 @@ def charger_fichier(data: bytes, filename: str):
     if not any(raw.values()):
         raise ValueError(' '.join(notes)+' Aucun contenu lisible. Vérifiez les cellules, le contraste ou le mot de passe.')
     tab=any(any(not re.match(r'^A[0-9]+$',addr) for addr in sheet) for sheet in raw.values())
-    if not tab: notes.append('Texte de référence uniquement. Ajoutez un tableau de mesures pour les calculs B et C.')
+    if not tab: notes.append('Texte de référence uniquement. Ajoutez un tableau de mesures pour les calculs B. Le coach C fonctionne sans fiche.')
     if len(raw)>100: raise ValueError('Plus de 100 blocs. Isolez les feuilles ou les pages nécessaires.')
     return raw,display,{'format':ext,'tabulaire':tab,'attention':' '.join(notes) or 'Contrôlez les unités et les lignes détectées avant de confirmer.'}

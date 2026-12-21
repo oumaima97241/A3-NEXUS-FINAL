@@ -19,6 +19,8 @@ def human_summary(raw,A):
  return A.copy()
 
 def export_pdf(version, subject, sections, monthly, causes, target, warnings=(), fish=None, whys=None, actions=None, annex=None, meta=None):
+ if version=='C':
+  monthly,causes,warnings=None,None,()
  meta=meta or {}; maintenance=meta.get('type','maintenance')=='maintenance'; metric='Arrêts (min)' if maintenance else 'Valeur'; units='min' if maintenance else meta.get('unite_pareto','unité'); b=io.BytesIO(); W,H=landscape(A3); c=canvas.Canvas(b,pagesize=(W,H)); accent=COL[version]; page=0
  c.setTitle('A3 NEXUS - '+version+' - '+subject)
  def label(x,y,t,size=11,color=NAVY,bold=False):
@@ -56,7 +58,12 @@ def export_pdf(version, subject, sections, monthly, causes, target, warnings=(),
   if k=='etape_2' and maintenance and monthly is not None:
    excerpt(sections.get(k,'Non renseigné'),x+12,y+rh-46,cw-24,62);bars(monthly.head(5),'Période','MTTR (min)',x+12,y+15,cw-24,rh-125,target)
   else: excerpt(sections.get(k,'Non renseigné'),x+12,y+rh-46,cw-24,rh-58)
- x=margin+2*(cw+gap);y=top-3*rh-2*gap;panel(x,y,cw,rh,'09  Pareto initial | '+units);bars(causes.head(5) if causes is not None else None,'Libellé',metric,x+12,y+20,cw-24,rh-75);label(x+12,y+6,'Top 5 des libellés - pas une preuve causale',8,GRAY)
+ if version=='C':
+  x=margin+2*(cw+gap); y=top-3*rh-2*gap
+  panel(x,y,cw,rh,'09  Réserves de l’enquête')
+  excerpt(meta.get('reserves','Validation terrain requise.'),x+12,y+rh-46,cw-24,rh-58)
+ else:
+  x=margin+2*(cw+gap);y=top-3*rh-2*gap;panel(x,y,cw,rh,'09  Pareto initial | '+units);bars(causes.head(5) if causes is not None else None,'Libellé',metric,x+12,y+20,cw-24,rh-75);label(x+12,y+6,'Top 5 des libellés - pas une preuve causale',8,GRAY)
  c.showPage()
  # graphical root cause map, no unsupported causal conclusions
  header('Analyse des causes - catégories et vérification')
@@ -74,31 +81,39 @@ def export_pdf(version, subject, sections, monthly, causes, target, warnings=(),
    c.setStrokeColor(HexColor(accent)); c.line(xx+ww+1,235,xx+ww+10,235)
  label(45,80,'Validation : observation, mesure ou essai contrôlé requis ; une chaîne non renseignée n’est pas une cause démontrée.',11,GRAY);c.showPage()
  # Evidence dashboard, Pareto cumulative percentage and ML profiles.
- header('Données initiales communes - aide à la décision, pas preuve de causalité')
- panel(30,H-480,W-60,380,'Pareto historique | 10 premiers libellés et répartition relative')
- if causes is not None and not causes.empty:
-  subset=causes.head(10); x0=355; yy=H-157; step=29; span=W-450; vmax=max(float(subset[metric].max()),1); points=[]
-  for i,(_,r) in enumerate(subset.iterrows()):
-   y=yy-i*step; label(45,y,clean(r['Libellé'])[:54],10,GRAY); bw=span*.62*float(r[metric])/vmax
-   c.setFillColor(HexColor(accent));c.roundRect(x0,y-3,max(bw,1),12,3,fill=1,stroke=0);label(x0+bw+5,y,f"{r[metric]:.3g} {units}",9)
-   xx=x0+span*float(r['Cumul (%)'])/100;points.append((xx,y+15))
-  c.setStrokeColor(HexColor(GOLD));c.setLineWidth(1.5)
-  for a,bp in zip(points,points[1:]):c.line(*a,*bp)
-  for (xx,y),(_,r) in zip(points,subset.iterrows()):
-   c.setFillColor(HexColor(GOLD));c.circle(xx,y,3,fill=1,stroke=0);label(xx+5,y+2,f"{r['Cumul (%)']:.1f}%",8,GOLD)
-  label(45,H-463,'Barres : '+units+' | Courbe : part cumulée du Pareto sélectionné (source dans annexe)',10,GRAY)
- panel(30,55,W-60,H-550,'Profil statistique des pannes' if (version=='B' and maintenance) else 'Contrôles et données à confirmer')
- if version=='B' and maintenance and causes is not None and not causes.empty:
-  x0=85;y0=85;ww=W-210;hh=max(35,H-630); xmax=max(float(causes['Pannes'].max()),1);ymax=max(float(causes['MTTR (min)'].max()),1)
-  c.setStrokeColor(HexColor(GRAY));c.line(x0,y0,x0+ww,y0);c.line(x0,y0,x0,y0+hh)
-  palette=[BLUE,TEAL,GOLD]
-  for _,r in causes.iterrows():
-   xx=x0+ww*float(r['Pannes'])/xmax; y=y0+hh*float(r['MTTR (min)'])/ymax; group=str(r['Groupe ML']); clr=palette[int(group)%3] if group.isdigit() else GRAY
-   c.setFillColor(HexColor(clr));c.setStrokeColor(HexColor('#D64545' if r['Atypique ML'] else clr));c.circle(xx,y,4 if r['Atypique ML'] else 2.5,fill=1,stroke=1)
-  label(x0,70,f'Fréquence : 0 à {xmax:g} pannes',9,GRAY);label(x0, y0+hh+6,f'MTTR : 0 à {ymax:.1f} min',9,GRAY);label(W-350,70,'Couleurs = groupes ; contour rouge = atypique',9,GRAY)
+ if version=='C':
+  header('Conseils techniques distincts des observations du participant')
+  for index,(title,field) in enumerate([('Objectif fixé par le participant','objectif'),('Hypothèses techniques à départager','piste'),('Contrôle proposé, à autoriser sur site','controle'),('Points en attente de vérification','reserves')]):
+   y=H-257-index*173
+   panel(30,y,W-60,152,title)
+   excerpt(meta.get(field,'À renseigner'),46,y+100,W-95,90)
+  c.showPage()
  else:
-  excerpt('\n'.join(warnings) or 'Vérifier les unités, le périmètre, les preuves et les dates.',45,H-525,W-90,H-590)
- c.showPage()
+  header('Données initiales communes - aide à la décision, pas preuve de causalité')
+  panel(30,H-480,W-60,380,'Pareto historique | 10 premiers libellés et répartition relative')
+  if causes is not None and not causes.empty:
+   subset=causes.head(10); x0=355; yy=H-157; step=29; span=W-450; vmax=max(float(subset[metric].max()),1); points=[]
+   for i,(_,r) in enumerate(subset.iterrows()):
+    y=yy-i*step; label(45,y,clean(r['Libellé'])[:54],10,GRAY); bw=span*.62*float(r[metric])/vmax
+    c.setFillColor(HexColor(accent));c.roundRect(x0,y-3,max(bw,1),12,3,fill=1,stroke=0);label(x0+bw+5,y,f"{r[metric]:.3g} {units}",9)
+    xx=x0+span*float(r['Cumul (%)'])/100;points.append((xx,y+15))
+   c.setStrokeColor(HexColor(GOLD));c.setLineWidth(1.5)
+   for a,bp in zip(points,points[1:]):c.line(*a,*bp)
+   for (xx,y),(_,r) in zip(points,subset.iterrows()):
+    c.setFillColor(HexColor(GOLD));c.circle(xx,y,3,fill=1,stroke=0);label(xx+5,y+2,f"{r['Cumul (%)']:.1f}%",8,GOLD)
+   label(45,H-463,'Barres : '+units+' | Courbe : part cumulée du Pareto sélectionné (source dans annexe)',10,GRAY)
+  panel(30,55,W-60,H-550,'Profil statistique des pannes' if (version=='B' and maintenance) else 'Contrôles et données à confirmer')
+  if version=='B' and maintenance and causes is not None and not causes.empty:
+   x0=85;y0=85;ww=W-210;hh=max(35,H-630); xmax=max(float(causes['Pannes'].max()),1);ymax=max(float(causes['MTTR (min)'].max()),1)
+   c.setStrokeColor(HexColor(GRAY));c.line(x0,y0,x0+ww,y0);c.line(x0,y0,x0,y0+hh)
+   palette=[BLUE,TEAL,GOLD]
+   for _,r in causes.iterrows():
+    xx=x0+ww*float(r['Pannes'])/xmax; y=y0+hh*float(r['MTTR (min)'])/ymax; group=str(r['Groupe ML']); clr=palette[int(group)%3] if group.isdigit() else GRAY
+    c.setFillColor(HexColor(clr));c.setStrokeColor(HexColor('#D64545' if r['Atypique ML'] else clr));c.circle(xx,y,4 if r['Atypique ML'] else 2.5,fill=1,stroke=1)
+   label(x0,70,f'Fréquence : 0 à {xmax:g} pannes',9,GRAY);label(x0, y0+hh+6,f'MTTR : 0 à {ymax:.1f} min',9,GRAY);label(W-350,70,'Couleurs = groupes ; contour rouge = atypique',9,GRAY)
+  else:
+   excerpt('\n'.join(warnings) or 'Vérifier les unités, le périmètre, les preuves et les dates.',45,H-525,W-90,H-590)
+  c.showPage()
  # detail pages with safe pagination
  header('Annexe - contenu intégral, traçabilité et limites'); yy=H-110
  def nextpage():
